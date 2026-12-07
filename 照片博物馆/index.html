@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZE LAB｜3D 照片博物馆</title>
+  <meta name="description" content="导入你的照片，布置一间可以走进去的私人展厅。" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <main id="museum">
+    <section class="stage" aria-label="3D 展厅">
+      <canvas id="canvas" aria-label="展厅画面"></canvas>
+      <div class="stage-fallback" id="stage-fallback" hidden>此浏览器无法开启 3D 展厅。你仍可以在照片列表中查看展品。</div>
+      <div class="stage-label" id="stage-label">序厅 · 实时预览</div>
+      <div class="tour" id="tour" hidden>
+        <div class="tour-top">
+          <button id="exit-btn" type="button">返回布展</button>
+          <div class="tour-actions">
+            <button id="lock-btn" type="button">锁定鼠标</button>
+            <button id="fullscreen-btn" type="button">全屏</button>
+          </div>
+        </div>
+        <div class="reticle" id="reticle" hidden></div>
+        <div class="tour-bottom">
+          <div class="tour-actions">
+            <button id="prev-stop" type="button">上一幅</button>
+            <button id="open-stop" type="button">查看大图</button>
+            <button id="next-stop" type="button">下一幅</button>
+          </div>
+          <p id="tour-hint"></p>
+        </div>
+        <div class="touch-pad" aria-label="移动方向">
+          <button type="button" data-move="ArrowLeft" aria-label="向左">←</button>
+          <button type="button" data-move="ArrowUp" aria-label="向前">↑</button>
+          <button type="button" data-move="ArrowDown" aria-label="向后">↓</button>
+          <button type="button" data-move="ArrowRight" aria-label="向右">→</button>
+        </div>
+      </div>
+    </section>
+    <aside id="overlay" aria-label="布展工作台">
+      <header class="brand">
+        <span class="wordmark">ZE LAB</span>
+        <button id="mute-btn" type="button" aria-pressed="false">音乐 · 关</button>
+      </header>
+      <div class="intro">
+        <h1>照片博物馆</h1>
+        <p>把照片挂上墙，走进自己的展览。</p>
+      </div>
+      <div class="collection-picker">
+        <label for="album-select">相册</label>
+        <select id="album-select" disabled></select>
+        <button id="new-album" type="button" disabled>新建</button>
+      </div>
+      <form id="album-form" class="album-form" hidden>
+        <input id="album-name" maxlength="40" placeholder="输入相册名称" aria-label="相册名称" required />
+        <button type="submit">创建</button>
+        <button id="cancel-album" type="button">取消</button>
+      </form>
+      <button class="drop" id="upload-btn" type="button" disabled>
+        <span class="drop-mark" aria-hidden="true"></span>
+        <strong>拖入照片，或点击选择</strong>
+        <span>可同时导入多张图片</span>
+      </button>
+      <input type="file" id="file-input" accept="image/*" multiple hidden />
+      <input type="file" id="replace-input" accept="image/*" hidden />
+      <p id="status" role="status" hidden></p>
+      <div class="exhibit-header">
+        <h2>展品</h2><span id="photo-count">0 张照片</span>
+      </div>
+      <p class="empty-list" id="empty-list">照片将按这里的顺序挂上墙。</p>
+      <ol id="photo-list" class="photo-list" aria-label="展出顺序"></ol>
+      <details class="appearance">
+        <summary>展厅外观</summary>
+        <div class="palette">
+          <label>墙面 <input id="wall" type="color" value="#d8d3c3" /></label>
+          <label>地板 <input id="floor" type="color" value="#62503d" /></label>
+          <label>灯光 <input id="light" type="color" value="#fff2da" /></label>
+        </div>
+      </details>
+      <div class="entry">
+        <button class="primary" id="start-btn" type="button" disabled>进入展厅 <span aria-hidden="true">→</span></button>
+        <button id="roam-btn" type="button" disabled>自由漫游</button>
+      </div>
+      <footer>
+        <span>照片保存在此浏览器</span>
+        <span><a href="https://github.com/barisulgen/personal-museum" target="_blank" rel="noopener noreferrer">基于 Barış Ülgen 的 Personal Museum</a> · <a id="license-link" target="_blank" rel="noopener noreferrer">MIT</a></span>
+      </footer>
+    </aside>
+  </main>
+  <dialog id="lightbox" aria-labelledby="lightbox-title">
+    <div class="lightbox-head">
+      <h2 id="lightbox-title"></h2>
+      <button id="close-photo" type="button" autofocus>关闭</button>
+    </div>
+    <img id="large-photo" alt="" />
+    <div class="lightbox-controls">
+      <button id="prev-photo" type="button">上一张</button>
+      <span id="photo-index"></span>
+      <button id="next-photo" type="button">下一张</button>
+    </div>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
