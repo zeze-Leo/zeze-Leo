@@ -92,8 +92,9 @@ const loader = new THREE.TextureLoader();
 export function showFrameTexture(frame, visible) {
   const material = frame.userData.photoMaterial;
   if (visible && !material.map) {
-    const url = URL.createObjectURL(frame.userData.photo.blob);
-    const release = () => URL.revokeObjectURL(url);
+    const photo = frame.userData.photo;
+    const url = photo.previewUrl ?? URL.createObjectURL(photo.blob);
+    const release = () => { if (!photo.previewUrl) URL.revokeObjectURL(url); };
     material.map = loader.load(url, release, undefined, release);
     material.map.colorSpace = THREE.SRGBColorSpace;
     material.color.set(0xffffff);

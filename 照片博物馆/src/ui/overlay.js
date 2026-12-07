@@ -1,6 +1,7 @@
 import { initAudio } from './audio.js';
 import { handleUpload, processImage } from './upload.js';
 import { deletePhoto, getAlbumPhotos, reorderPhotos, replacePhoto } from '../storage/db.js';
+import { createExhibitArchive } from '../storage/exhibit.js';
 
 const DEFAULT_THEME = { wall: '#d8d3c3', floor: '#62503d', light: '#fff2da' };
 const SETTINGS_KEY = 'ze-lab-albums';
@@ -29,6 +30,9 @@ export async function initOverlay({ onChange, onStart, onPhoto, canVisit }) {
   let busy = false;
   let replacing;
   const album = () => settings.albums.find(({ id }) => id === settings.active);
+  const exportButton = byId('export-exhibit');
+  const exportStatus = byId('export-status');
+  let exporting = false;
 
   function announce(message, isError = false) {
     status.textContent = message;
@@ -51,6 +55,7 @@ export async function initOverlay({ onChange, onStart, onPhoto, canVisit }) {
     for (const id of ['start-btn', 'roam-btn']) {
       byId(id).disabled = busy || !photos.length || !canVisit;
     }
+    exportButton.disabled = busy || exporting || !photos.length;
   }
 
   function refreshScene() {
@@ -226,6 +231,33 @@ export async function initOverlay({ onChange, onStart, onPhoto, canVisit }) {
 
   byId('start-btn').addEventListener('click', () => onStart('guided'));
   byId('roam-btn').addEventListener('click', () => onStart('roam'));
+  exportButton.addEventListener('click', async () => {
+    if (busy || exporting || !photos.length) return;
+    exporting = true;
+    syncControls();
+    exportStatus.hidden = false;
+    const active = album();
+    const snapshot = { photos, name: active.name, theme: { ...DEFAULT_THEME, ...active.theme } };
+    try {
+      const { id, blob } = await createExhibitArchive(snapshot, (current, total) => {
+        exportStatus.textContent = `正在打包照片 ${current} / ${total}…`;
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ZE-LAB-exhibit-${id}.zip`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      exportStatus.textContent = '发布包已准备好。上线后，访客链接就能打开这版展厅。';
+    } catch {
+      exportStatus.textContent = '无法打包展厅，请检查设备空间后重试。';
+    } finally {
+      exporting = false;
+      syncControls();
+    }
+  });
   initAudio(byId('mute-btn'));
   await refresh();
 }

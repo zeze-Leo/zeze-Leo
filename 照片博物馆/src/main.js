@@ -3,6 +3,7 @@ import licenseUrl from '../LICENSE?url&no-inline';
 import './style.css';
 import { initDB } from './storage/db.js';
 import { initOverlay } from './ui/overlay.js';
+import { initSharedOverlay } from './ui/shared.js';
 import { buildMuseum } from './scene/museum.js';
 import { showFrameTexture } from './scene/frame.js';
 import { PlayerController } from './controls/player.js';
@@ -284,8 +285,8 @@ function displayImage(index) {
   imageIndex = (index + photos.length) % photos.length;
   const photo = photos[imageIndex];
   if (imageUrl) URL.revokeObjectURL(imageUrl);
-  imageUrl = URL.createObjectURL(photo.original ?? photo.blob);
-  image.src = imageUrl;
+  imageUrl = photo.originalUrl ? undefined : URL.createObjectURL(photo.original ?? photo.blob);
+  image.src = photo.originalUrl ?? imageUrl;
   image.alt = photo.name;
   byId('lightbox-title').textContent = photo.name;
   byId('photo-index').textContent = `${imageIndex + 1} / ${photos.length}`;
@@ -313,7 +314,7 @@ lightbox.addEventListener('click', (event) => {
   if (event.target === lightbox) lightbox.close();
 });
 lightbox.addEventListener('close', () => {
-  URL.revokeObjectURL(imageUrl);
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
   imageUrl = undefined;
   image.removeAttribute('src');
   player.active = Boolean(mode);
@@ -418,12 +419,17 @@ if (renderer) {
   });
 }
 
-initDB().then(() => initOverlay({
+const overlayOptions = {
   onChange: updateExhibition,
   onStart: (nextMode) => startTour(mobile.matches ? (nextMode === 'guided' ? 'roam' : 'guided') : nextMode),
   onPhoto: openPhoto,
   canVisit: Boolean(renderer),
-})).catch(() => {
+};
+const exhibitId = new URLSearchParams(window.location.search).get('exhibit');
+const initialization = exhibitId === null
+  ? initDB().then(() => initOverlay(overlayOptions))
+  : initSharedOverlay(exhibitId, overlayOptions);
+initialization.catch(() => {
   byId('status').textContent = '无法打开本地照片库，请允许此网站使用浏览器存储后重试。';
   byId('status').hidden = false;
   byId('status').setAttribute('data-error', '');

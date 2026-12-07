@@ -45,10 +45,10 @@
         <button id="mute-btn" type="button" aria-pressed="false">音乐 · 关</button>
       </header>
       <div class="intro">
-        <h1>照片博物馆</h1>
-        <p>把照片挂上墙，走进自己的展览。</p>
+        <h1 id="exhibition-heading">照片博物馆</h1>
+        <p id="exhibition-description">把照片挂上墙，走进自己的展览。</p>
       </div>
-      <div class="collection-picker">
+      <div class="collection-picker" data-edit-only>
         <label for="album-select">相册</label>
         <select id="album-select" disabled></select>
         <button id="new-album" type="button" disabled>新建</button>
@@ -58,7 +58,7 @@
         <button type="submit">创建</button>
         <button id="cancel-album" type="button">取消</button>
       </form>
-      <button class="drop" id="upload-btn" type="button" disabled>
+      <button class="drop" id="upload-btn" type="button" disabled data-edit-only>
         <span class="drop-mark" aria-hidden="true"></span>
         <strong>拖入照片，或点击选择</strong>
         <span>可同时导入多张图片</span>
@@ -71,7 +71,7 @@
       </div>
       <p class="empty-list" id="empty-list">照片将按这里的顺序挂上墙。</p>
       <ol id="photo-list" class="photo-list" aria-label="展出顺序"></ol>
-      <details class="appearance">
+      <details class="appearance" data-edit-only>
         <summary>展厅外观</summary>
         <div class="palette">
           <label>墙面 <input id="wall" type="color" value="#d8d3c3" /></label>
@@ -83,8 +83,15 @@
         <button class="primary" id="start-btn" type="button" disabled><span id="start-label">进入展厅</span> <span aria-hidden="true">→</span></button>
         <button id="roam-btn" type="button" disabled>自由漫游</button>
       </div>
+      <details class="share-panel" data-edit-only>
+        <summary>分享展厅</summary>
+        <p>下载当前相册的发布包。用 GitHub Pages 发布后，别人打开链接就能参观同一个展厅，照片也会公开。</p>
+        <button id="export-exhibit" type="button" disabled>下载发布包</button>
+        <p id="export-status" role="status" hidden></p>
+      </details>
       <footer>
-        <span>照片保存在此浏览器</span>
+        <span data-edit-only>照片保存在此浏览器</span>
+        <a id="own-exhibit" hidden>布置自己的展厅</a>
         <span><a href="https://github.com/barisulgen/personal-museum" target="_blank" rel="noopener noreferrer">基于 Barış Ülgen 的 Personal Museum</a> · <a id="license-link" target="_blank" rel="noopener noreferrer">MIT</a></span>
       </footer>
     </aside>
