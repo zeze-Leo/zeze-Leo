@@ -7,12 +7,13 @@ export default defineConfig({
   root: '.',
   base: './',
   publicDir: false,
+  plugins: [{
+    name: 'fflate-license',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'assets/fflate-LICENSE.txt', source: archiveLicense });
+    },
+  }],
   build: {
     outDir: 'dist',
-    rollupOptions: {
-      output: {
-        banner: `/*! fflate\n${archiveLicense.trim()}\n*/`,
-      },
-    },
   },
 });
