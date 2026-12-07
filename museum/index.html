@@ -6,8 +6,10 @@
   <title>ZE LAB｜3D 照片博物馆</title>
   <meta name="description" content="导入你的照片，布置一间可以走进去的私人展厅。" />
   <link rel="icon" href="data:," />
-  <script type="module" crossorigin src="./assets/index-B8CgPwr3.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CGsdkZw9.css">
+  <script type="module" crossorigin src="./assets/index-Dqi0vW0M.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-core-DISp3xJR.js">
+  <link rel="modulepreload" crossorigin href="./assets/three-renderer-Iy1m1D_q.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DHnh9XFQ.css">
 </head>
 <body>
   <main id="museum">
@@ -39,6 +41,19 @@
           <span class="joystick-thumb"></span>
         </div>
         <p id="touch-hint" hidden>左手移动 · 滑动转向 · 点照片看原图</p>
+      </div>
+      <div class="tree-tools" id="tree-tools" hidden>
+        <header class="tree-toolbar">
+          <div>
+            <h2>圣诞照片树</h2>
+            <p id="tree-count" hidden></p>
+          </div>
+          <button id="tree-exit" type="button">返回</button>
+        </header>
+        <div class="tree-bottom">
+          <p id="tree-hint">拖动旋转 · 滚轮缩放</p>
+          <button id="tree-photo" type="button">看照片</button>
+        </div>
       </div>
     </section>
     <aside id="overlay" aria-label="布展工作台">
@@ -84,6 +99,7 @@
       <div class="entry">
         <button class="primary" id="start-btn" type="button" disabled><span id="start-label">进入展厅</span> <span aria-hidden="true">→</span></button>
         <button id="roam-btn" type="button" disabled>自由漫游</button>
+        <button id="tree-btn" type="button" disabled>圣诞照片树</button>
       </div>
       <details class="share-panel" data-edit-only>
         <summary>分享展厅</summary>
