@@ -55,7 +55,6 @@ export async function initOverlay({ onChange, onStart, onPhoto, canVisit }) {
     for (const id of ['start-btn', 'roam-btn']) {
       byId(id).disabled = busy || !photos.length || !canVisit;
     }
-    byId('tree-btn').disabled = busy || !canVisit;
     exportButton.disabled = busy || exporting || !photos.length;
   }
 

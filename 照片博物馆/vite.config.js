@@ -15,16 +15,5 @@ export default defineConfig({
   }],
   build: {
     outDir: 'dist',
-    rollupOptions: {
-      output: {
-        assetFileNames: (asset) => asset.names.includes('LICENSE')
-          ? 'assets/[name]-[hash].txt'
-          : 'assets/[name]-[hash][extname]',
-        manualChunks(id) {
-          if (id.endsWith('/three/build/three.core.js')) return 'three-core';
-          if (id.endsWith('/three/build/three.module.js')) return 'three-renderer';
-        },
-      },
-    },
   },
 });

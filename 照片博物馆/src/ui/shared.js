@@ -52,7 +52,6 @@ export async function initSharedOverlay(id, { onChange, onStart, onPhoto, canVis
     button.disabled = !canVisit;
     button.addEventListener('click', () => onStart(mode));
   }
-  byId('tree-btn').disabled = !canVisit;
   initAudio(byId('mute-btn'));
   onChange(photos, theme, name);
   byId('stage-label').hidden = !canVisit;

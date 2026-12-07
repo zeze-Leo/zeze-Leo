@@ -54,8 +54,6 @@ summary { cursor: pointer; min-height: 34px; align-content: center; }
 .palette input { width: 32px; height: 26px; padding: 0; border: 0; background: transparent; }
 .entry { margin-top: auto; display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
 .entry button { min-height: 46px; }
-#tree-btn { grid-column: 1 / -1; color: #345141; background: #e8ecde; border-color: #a3af9c; }
-#tree-btn:hover:enabled { background: #dbe5d5; }
 .primary { display: flex; gap: .5rem; justify-content: space-between; align-items: center; color: #f9f7f0; background: var(--green); border-color: var(--green); }
 .primary:hover:enabled { background: #36604b; }
 footer { margin-top: .85rem; display: flex; flex-direction: column; gap: .25rem; color: var(--muted); font-size: .72rem; }
@@ -63,36 +61,6 @@ footer { margin-top: .85rem; display: flex; flex-direction: column; gap: .25rem;
 #museum.visiting #canvas { touch-action: none; cursor: grab; }
 #museum.visiting #canvas:active { cursor: grabbing; }
 #tour { position: absolute; inset: 0; pointer-events: none; }
-.tree-tools { position: absolute; inset: 0; color: #f5eddb; pointer-events: none; }
-.tree-toolbar, .tree-bottom {
-  position: absolute;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: .75rem;
-  left: calc(clamp(17px, 4vw, 46px) + env(safe-area-inset-left, 0px));
-  right: calc(clamp(17px, 4vw, 46px) + env(safe-area-inset-right, 0px));
-}
-.tree-toolbar { top: calc(clamp(18px, 5vh, 46px) + env(safe-area-inset-top, 0px)); }
-.tree-bottom {
-  align-items: center;
-  bottom: calc(clamp(17px, 4vh, 35px) + env(safe-area-inset-bottom, 0px));
-}
-.tree-toolbar h2 {
-  font: 600 clamp(1.2rem, 3vw, 2.05rem)/1.2 "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif;
-  letter-spacing: .04em;
-  margin: 0 0 .35rem;
-}
-.tree-tools p { margin: 0; color: #d0ddce; font-size: .8rem; }
-.tree-tools button {
-  pointer-events: auto;
-  min-height: 44px;
-  white-space: nowrap;
-  border-color: #667e68;
-  background: #192d26;
-  color: #f5eddb;
-}
-.tree-tools button:hover:enabled { background: #294437; }
 #tour button { pointer-events: auto; color: var(--paper); border-color: #69766a; background: #23392d; }
 #tour button:hover:enabled { background: #365244; }
 .tour-top { position: absolute; top: 18px; left: 18px; right: 18px; display: flex; justify-content: space-between; gap: .5rem; }
@@ -226,19 +194,19 @@ dialog::backdrop { background: rgb(12 19 15 / .87); }
   #large-photo { height: max(100px, min(72dvh, calc(100dvh - 132px))); }
 }
 @media (pointer: coarse) and (orientation: portrait) {
-  #museum.visiting:not(.tree-visit) {
+  #museum.visiting {
     --safe-top: env(safe-area-inset-right, 0px);
     --safe-right: env(safe-area-inset-bottom, 0px);
     --safe-bottom: env(safe-area-inset-left, 0px);
     --safe-left: env(safe-area-inset-top, 0px);
   }
-  #museum.visiting:not(.tree-visit) .stage {
+  #museum.visiting .stage {
     inset: 50% auto auto 50%;
     width: 100dvh;
     height: 100dvw;
     transform: translate(-50%, -50%) rotate(90deg);
   }
-  #museum.visiting:not(.tree-visit) #lightbox {
+  #museum.visiting #lightbox {
     inset: 50% auto auto 50%;
     width: min(940px, calc(100dvh - 24px));
     max-width: none;
@@ -246,5 +214,5 @@ dialog::backdrop { background: rgb(12 19 15 / .87); }
     margin: 0;
     transform: translate(-50%, -50%) rotate(90deg);
   }
-  #museum.visiting:not(.tree-visit) #large-photo { height: max(100px, calc(100dvw - 132px)); }
+  #museum.visiting #large-photo { height: max(100px, calc(100dvw - 132px)); }
 }

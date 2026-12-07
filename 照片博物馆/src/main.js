@@ -48,9 +48,6 @@ let drag;
 let visitVersion = 0;
 let hintShown = false;
 let hintTimeout;
-let christmas;
-let enteringChristmas = false;
-let reopenTreeAfterUpload = false;
 
 const rotatedStage = () => Boolean(mode && mobile.matches && portrait.matches);
 const resetJoystick = initJoystick(joystick, {
@@ -105,11 +102,10 @@ function resize() {
   camera.fov = camera.aspect < 0.8 ? 78 : 60;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height, false);
-  christmas?.resize(width, height);
 }
 new ResizeObserver(() => {
   resize();
-  if (exhibition && !mode && !christmas) preview();
+  if (exhibition && !mode) preview();
 }).observe(canvas);
 
 function setCamera(position, target) {
@@ -193,10 +189,6 @@ function updateExhibition(newPhotos, theme, name) {
   activeRoom = -1;
   resize();
   preview();
-  if (reopenTreeAfterUpload) {
-    reopenTreeAfterUpload = false;
-    if (photos.length) startChristmas();
-  }
 }
 
 function selectStop(index) {
@@ -274,62 +266,6 @@ function exitTour() {
   preview();
   byId(returnButton).focus();
 }
-
-async function startChristmas() {
-  if (!renderer || christmas || mode || enteringChristmas) return;
-  const button = byId('tree-btn');
-  enteringChristmas = true;
-  button.disabled = true;
-  button.textContent = '正在布置圣诞树…';
-  try {
-    const { enterChristmasTree } = await import('./controls/christmas.js');
-    if (mode) return;
-    christmas = enterChristmasTree(canvas, photos, openPhoto);
-    museum.classList.add('visiting', 'tree-visit');
-    byId('overlay').hidden = true;
-    byId('stage-label').hidden = true;
-    byId('tree-tools').hidden = false;
-    byId('tree-count').textContent = `${photos.length} 张照片`;
-    byId('tree-count').hidden = !photos.length;
-    byId('tree-hint').textContent = mobile.matches ? '滑动旋转 · 双指缩放' : '拖动旋转 · 滚轮缩放';
-    byId('tree-photo').textContent = photos.length ? '看照片' : '添加照片';
-    resize();
-    byId('tree-exit').focus({ preventScroll: true });
-  } catch {
-    byId('status').hidden = false;
-    byId('status').textContent = '圣诞树暂时打不开，请重试。';
-    byId('status').setAttribute('data-error', '');
-  } finally {
-    enteringChristmas = false;
-    button.disabled = false;
-    button.textContent = '圣诞照片树';
-  }
-}
-
-function exitChristmas() {
-  christmas.dispose();
-  christmas = undefined;
-  museum.classList.remove('visiting', 'tree-visit');
-  byId('tree-tools').hidden = true;
-  byId('overlay').hidden = false;
-  byId('stage-label').hidden = false;
-  resize();
-  if (exhibition) preview();
-  byId('tree-btn').focus();
-}
-
-byId('tree-btn').addEventListener('click', startChristmas);
-byId('tree-exit').addEventListener('click', exitChristmas);
-byId('file-input').addEventListener('cancel', () => { reopenTreeAfterUpload = false; });
-byId('tree-photo').addEventListener('click', () => {
-  if (photos.length) {
-    christmas.openFacingPhoto();
-  } else {
-    exitChristmas();
-    reopenTreeAfterUpload = true;
-    byId('upload-btn').click();
-  }
-});
 
 function fileAtPointer(event) {
   if (!event || player.isLocked) {
@@ -429,7 +365,6 @@ document.addEventListener('fullscreenchange', () => {
   fullscreenButton.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
 });
 document.addEventListener('keydown', (event) => {
-  if (christmas && event.key === 'Escape' && !lightbox.open) exitChristmas();
   if (!mode || lightbox.open) return;
   if (event.key === 'Escape' && !player.isLocked && !document.fullscreenElement) exitTour();
   if (event.code === 'KeyE' && !event.repeat) byId('open-stop').click();
@@ -474,13 +409,8 @@ if (renderer) {
   let previous = performance.now();
   renderer.setAnimationLoop((now) => {
     const elapsed = now - previous;
-    if (!mode && !christmas && elapsed < 40) return;
+    if (!mode && elapsed < 40) return;
     previous = now;
-    if (christmas) {
-      christmas.renderFrame(Math.min(elapsed / 1000, 0.05));
-      renderer.render(christmas.scene, christmas.camera);
-      return;
-    }
     if (mode === 'roam') {
       player.update(Math.min(elapsed / 1000, 0.05), collisionCheck);
       showNearbyRooms();
@@ -495,14 +425,11 @@ const overlayOptions = {
   onPhoto: openPhoto,
   canVisit: Boolean(renderer),
 };
-const pageParams = new URLSearchParams(window.location.search);
-const exhibitId = pageParams.get('exhibit');
+const exhibitId = new URLSearchParams(window.location.search).get('exhibit');
 const initialization = exhibitId === null
   ? initDB().then(() => initOverlay(overlayOptions))
   : initSharedOverlay(exhibitId, overlayOptions);
-initialization.then(() => {
-  if (pageParams.get('view') === 'christmas' && !byId('tree-btn').disabled) startChristmas();
-}).catch(() => {
+initialization.catch(() => {
   byId('status').textContent = '无法打开本地照片库，请允许此网站使用浏览器存储后重试。';
   byId('status').hidden = false;
   byId('status').setAttribute('data-error', '');
