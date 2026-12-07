@@ -61,24 +61,155 @@ footer { margin-top: .85rem; display: flex; flex-direction: column; gap: .25rem;
 #tour button { pointer-events: auto; color: var(--paper); border-color: #69766a; background: #23392d; }
 #tour button:hover:enabled { background: #365244; }
 .tour-top { position: absolute; top: 18px; left: 18px; right: 18px; display: flex; justify-content: space-between; gap: .5rem; }
-.tour-actions, .touch-pad { display: flex; gap: .35rem; justify-content: center; }
+.tour-actions { display: flex; gap: .35rem; justify-content: center; }
+.tour-tools { display: contents; }
+.tour-display { position: absolute; top: 18px; right: 18px; }
+#tour-menu, .joystick, #touch-hint { display: none; }
 .tour-bottom { position: absolute; bottom: 22px; left: 8px; right: 8px; text-align: center; color: var(--paper); }
 #tour-hint { margin: .4rem auto 0; display: table; background: #23392d; padding: .2rem .55rem; font-size: .75rem; }
 .reticle { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 9px; height: 9px; border: 2px solid white; border-radius: 50%; background: #20352a; }
-.touch-pad { display: none; position: absolute; bottom: 108px; left: 12px; }
 dialog { width: min(940px, calc(100% - 24px)); max-height: calc(100% - 24px); border: 0; padding: 16px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(12 19 15 / .87); }
 .lightbox-head, .lightbox-controls { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
 .lightbox-head h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; min-width: 0; }
 #large-photo { width: 100%; height: min(72dvh, 680px); object-fit: contain; display: block; margin-block: 10px; background: #1d261f; }
-@media (pointer: coarse) { .touch-pad { display: flex; } #lock-btn { display: none; } }
 @media (max-width: 680px) {
   #museum { display: flex; flex-direction: column; }
   #overlay { height: auto; overflow: visible; padding: 17px 20px 22px; order: -1; border: 0; }
   .stage { height: 43dvh; min-height: 220px; }
-  #museum.visiting .stage { height: 100dvh; }
   .intro { margin: 20px 0; }
   .drop { min-height: 95px; }
   .photo-list { max-height: 260px; }
   .stage-label { bottom: 12px; left: 12px; }
+}
+@media (pointer: coarse) {
+  #museum.visiting {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+  }
+  html:has(#museum.visiting) { overflow: hidden; overscroll-behavior: none; }
+  #museum.visiting .stage { position: fixed; inset: 0; height: 100dvh; min-height: 0; }
+  #museum.visiting #canvas { cursor: auto; }
+  #tour { user-select: none; }
+  .tour-top {
+    top: calc(10px + var(--safe-top));
+    right: calc(12px + var(--safe-right));
+    left: calc(12px + var(--safe-left));
+  }
+  #tour #exit-btn, #tour #tour-menu {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / .42);
+    border-radius: 50%;
+    background: rgb(19 29 24 / .63);
+    touch-action: manipulation;
+  }
+  #exit-btn span { display: none; }
+  #exit-btn::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateX(2px) rotate(45deg);
+  }
+  #tour-menu span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: -7px 0 currentColor, 7px 0 currentColor;
+  }
+  .tour-tools, .tour-display, #lock-btn, #tour-hint, .reticle { display: none; }
+  #tour[data-mode="guided"] .tour-tools { display: contents; }
+  #tour[data-mode="guided"] .tour-bottom { bottom: calc(12px + var(--safe-bottom)); }
+  #tour .tour-tools button { min-height: 44px; border-radius: 8px; touch-action: manipulation; }
+  #tour.menu-open .tour-tools {
+    display: grid;
+    gap: 6px;
+    position: absolute;
+    top: calc(61px + var(--safe-top));
+    right: calc(12px + var(--safe-right));
+    max-width: calc(100% - 24px - var(--safe-left) - var(--safe-right));
+    padding: 8px;
+    border-radius: 12px;
+    background: #1c3328;
+    pointer-events: auto;
+  }
+  #tour.menu-open .tour-display { display: flex; flex-direction: column; position: static; }
+  #tour.menu-open .tour-display:has(#fullscreen-btn[hidden]) { display: none; }
+  #tour.menu-open .tour-bottom { position: static; }
+  #tour.menu-open .tour-actions { flex-wrap: wrap; }
+  .joystick {
+    --stick-x: 0px;
+    --stick-y: 0px;
+    position: absolute;
+    display: grid;
+    place-items: center;
+    bottom: calc(20px + var(--safe-bottom));
+    left: calc(21px + var(--safe-left));
+    width: 112px;
+    height: 112px;
+    border: 1px solid rgb(255 255 255 / .53);
+    border-radius: 50%;
+    background: rgb(16 27 22 / .25);
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .joystick-thumb {
+    width: 41px;
+    height: 41px;
+    border: 1px solid rgb(255 255 255 / .66);
+    border-radius: 50%;
+    background: rgb(242 244 232 / .32);
+    transform: translate(var(--stick-x), var(--stick-y));
+    pointer-events: none;
+  }
+  .joystick.held .joystick-thumb { background: rgb(242 244 232 / .64); }
+  #touch-hint {
+    display: block;
+    position: absolute;
+    bottom: calc(27px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 55%;
+    margin: 0;
+    padding: .35rem .65rem;
+    border-radius: 6px;
+    background: rgb(19 29 24 / .82);
+    color: var(--paper);
+    font-size: .85rem;
+    text-align: center;
+  }
+  #large-photo { height: max(100px, min(72dvh, calc(100dvh - 132px))); }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #museum.visiting {
+    --safe-top: env(safe-area-inset-right, 0px);
+    --safe-right: env(safe-area-inset-bottom, 0px);
+    --safe-bottom: env(safe-area-inset-left, 0px);
+    --safe-left: env(safe-area-inset-top, 0px);
+  }
+  #museum.visiting .stage {
+    inset: 50% auto auto 50%;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  #museum.visiting #lightbox {
+    inset: 50% auto auto 50%;
+    width: min(940px, calc(100dvh - 24px));
+    max-width: none;
+    max-height: calc(100dvw - 24px);
+    margin: 0;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  #museum.visiting #large-photo { height: max(100px, calc(100dvw - 132px)); }
 }

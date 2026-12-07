@@ -13,8 +13,8 @@ export class PlayerController {
     this.camera = camera;
     this.canvas = canvas;
     this.euler = new THREE.Euler(0, 0, 0, 'YXZ');
-    this.velocity = new THREE.Vector3();
     this.direction = new THREE.Vector3();
+    this.joystick = new THREE.Vector2();
 
     this.moveForward = false;
     this.moveBackward = false;
@@ -44,6 +44,7 @@ export class PlayerController {
 
   stopMoving() {
     this.moveForward = this.moveBackward = this.moveLeft = this.moveRight = false;
+    this.joystick.set(0, 0);
   }
 
   _onLockChange() {
@@ -94,14 +95,15 @@ export class PlayerController {
    * @param {function} collisionCheck - (newPosition: Vector3) => boolean, returns true if blocked
    */
   update(delta, collisionCheck) {
-    if (!this.active || !(this.moveForward || this.moveBackward || this.moveLeft || this.moveRight)) return;
+    if (!this.active) return;
 
-    this.direction.set(0, 0, 0);
+    this.direction.set(this.joystick.x, 0, this.joystick.y);
     if (this.moveForward) this.direction.z -= 1;
     if (this.moveBackward) this.direction.z += 1;
     if (this.moveLeft) this.direction.x -= 1;
     if (this.moveRight) this.direction.x += 1;
-    this.direction.normalize();
+    if (this.direction.lengthSq() === 0) return;
+    this.direction.clampLength(0, 1);
 
     // Transform direction to camera's yaw orientation (ignore pitch)
     const yaw = this.euler.y;

@@ -7,12 +7,18 @@ import { buildMuseum } from './scene/museum.js';
 import { showFrameTexture } from './scene/frame.js';
 import { PlayerController } from './controls/player.js';
 import { createCollisionChecker } from './controls/collision.js';
+import { initJoystick, touchPoint } from './controls/touch.js';
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId('canvas');
 const museum = byId('museum');
 byId('license-link').href = licenseUrl;
 const tour = byId('tour');
+const tourMenu = byId('tour-menu');
+const joystick = byId('joystick');
+const touchHint = byId('touch-hint');
+const mobile = matchMedia('(pointer: coarse)');
+const portrait = matchMedia('(orientation: portrait)');
 const lightbox = byId('lightbox');
 const image = byId('large-photo');
 const lockButton = byId('lock-btn');
@@ -38,10 +44,48 @@ let stop = 0;
 let imageIndex = 0;
 let imageUrl;
 let drag;
+let visitVersion = 0;
+let hintShown = false;
+let hintTimeout;
+
+const rotatedStage = () => Boolean(mode && mobile.matches && portrait.matches);
+const resetJoystick = initJoystick(joystick, {
+  rotated: rotatedStage,
+  onMove: (x, y) => player.joystick.set(x, y),
+  onStart: hideTouchHint,
+});
+
+function hideTouchHint() {
+  window.clearTimeout(hintTimeout);
+  touchHint.hidden = true;
+}
+
+function setTourMenu(open) {
+  tour.classList.toggle('menu-open', open);
+  tourMenu.setAttribute('aria-expanded', String(open));
+  if (open) {
+    resetJoystick();
+    hideTouchHint();
+  }
+}
+
+function syncMobileControls() {
+  byId('roam-btn').textContent = mobile.matches ? '逐幅看展' : '自由漫游';
+  joystick.hidden = !mobile.matches || mode !== 'roam';
+  if (!mobile.matches) hideTouchHint();
+}
+
+syncMobileControls();
+mobile.addEventListener('change', syncMobileControls);
+portrait.addEventListener('change', () => {
+  drag = undefined;
+  resetJoystick();
+});
+window.addEventListener('blur', resetJoystick);
 
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile.matches ? 1.5 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
 } catch {
@@ -155,31 +199,60 @@ function selectStop(index) {
     : 'WASD / 方向键移动 · 拖动转向 · Esc 返回';
 }
 
+async function preferLandscape(visit) {
+  if (!mobile.matches || !portrait.matches || !document.fullscreenEnabled || !screen.orientation?.lock) return;
+  try {
+    await museum.requestFullscreen();
+    if (visit !== visitVersion) {
+      if (!mode && document.fullscreenElement === museum) await document.exitFullscreen();
+      return;
+    }
+    await screen.orientation.lock('landscape');
+  } catch {
+    // Keep the CSS landscape view when the browser cannot lock its orientation.
+    if (visit === visitVersion && document.fullscreenElement === museum) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+}
+
 function startTour(nextMode) {
   if (!exhibition?.frames.length) return;
   mode = nextMode;
+  const visit = ++visitVersion;
   museum.classList.add('visiting');
   byId('overlay').hidden = true;
   byId('stage-label').hidden = true;
   tour.hidden = false;
+  tour.dataset.mode = mode;
+  setTourMenu(false);
   lockButton.hidden = mode !== 'roam' || !hasPointerLock;
-  tour.querySelector('.touch-pad').hidden = mode !== 'roam';
+  syncMobileControls();
   resize();
   selectStop(0);
   if (mode === 'roam') {
     setCamera(new THREE.Vector3(0, 1.6, 2), new THREE.Vector3(0, 1.6, 7));
     showNearbyRooms();
-    if (matchMedia('(pointer: coarse)').matches) {
-      byId('tour-hint').textContent = '方向按钮移动 · 滑动转向 · 点击照片看大图';
+    if (mobile.matches && !hintShown) {
+      touchHint.hidden = false;
+      hintShown = true;
+      hintTimeout = window.setTimeout(hideTouchHint, 4000);
     }
   }
   player.active = true;
-  byId('exit-btn').focus();
+  byId('exit-btn').focus({ preventScroll: true });
+  preferLandscape(visit);
 }
 
 function exitTour() {
-  const returnButton = mode === 'roam' ? 'roam-btn' : 'start-btn';
+  const primaryMode = mobile.matches ? 'roam' : 'guided';
+  const returnButton = mode === primaryMode ? 'start-btn' : 'roam-btn';
+  visitVersion++;
   mode = undefined;
+  drag = undefined;
+  resetJoystick();
+  hideTouchHint();
+  setTourMenu(false);
   player.active = false;
   player.stopMoving();
   player.unlock();
@@ -197,9 +270,8 @@ function fileAtPointer(event) {
   if (!event || player.isLocked) {
     pointer.set(0, 0);
   } else {
-    const rect = canvas.getBoundingClientRect();
-    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
-      1 - (event.clientY - rect.top) / rect.height * 2);
+    const point = touchPoint(canvas, event, rotatedStage());
+    pointer.set(point.x / canvas.clientWidth * 2 - 1, 1 - point.y / canvas.clientHeight * 2);
   }
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects([...visibleFrames, ...exhibition.collisionMeshes], true);
@@ -224,6 +296,9 @@ function displayImage(index) {
 function openPhoto(id) {
   const index = photos.findIndex((photo) => photo.id === id);
   if (index === -1) return;
+  resetJoystick();
+  hideTouchHint();
+  setTourMenu(false);
   player.active = false;
   player.stopMoving();
   player.unlock();
@@ -251,8 +326,15 @@ lightbox.addEventListener('keydown', (event) => {
 });
 
 byId('exit-btn').addEventListener('click', exitTour);
-byId('prev-stop').addEventListener('click', () => selectStop(stop - 1));
-byId('next-stop').addEventListener('click', () => selectStop(stop + 1));
+tourMenu.addEventListener('click', () => setTourMenu(!tour.classList.contains('menu-open')));
+byId('prev-stop').addEventListener('click', () => {
+  selectStop(stop - 1);
+  setTourMenu(false);
+});
+byId('next-stop').addEventListener('click', () => {
+  selectStop(stop + 1);
+  setTourMenu(false);
+});
 byId('open-stop').addEventListener('click', () => {
   const photo = fileAtPointer() ?? exhibition.frames[stop].userData.photo;
   openPhoto(photo.id);
@@ -270,6 +352,7 @@ document.addEventListener('pointerlockerror', () => {
   if (mode) byId('tour-hint').textContent = '鼠标锁定不可用，可以拖动转向。';
 });
 fullscreenButton.addEventListener('click', async () => {
+  setTourMenu(false);
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await museum.requestFullscreen();
@@ -287,18 +370,24 @@ document.addEventListener('keydown', (event) => {
 });
 
 canvas.addEventListener('pointerdown', (event) => {
-  if (!mode || event.button !== 0 || !event.isPrimary) return;
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, travel: 0 };
+  if (!mode || drag || event.button !== 0) return;
+  if (tour.classList.contains('menu-open')) {
+    setTourMenu(false);
+    return;
+  }
+  hideTouchHint();
+  drag = { id: event.pointerId, ...touchPoint(canvas, event, rotatedStage()), travel: 0 };
   if (!player.isLocked) canvas.setPointerCapture(drag.id);
 });
 canvas.addEventListener('pointermove', (event) => {
   if (!drag || drag.id !== event.pointerId || player.isLocked) return;
-  const x = event.clientX - drag.x;
-  const y = event.clientY - drag.y;
+  const point = touchPoint(canvas, event, rotatedStage());
+  const x = point.x - drag.x;
+  const y = point.y - drag.y;
   drag.travel += Math.hypot(x, y);
-  drag.x = event.clientX;
-  drag.y = event.clientY;
-  if (drag.travel > 5) player.look(x, y, 0.005);
+  drag.x = point.x;
+  drag.y = point.y;
+  if (drag.travel > 5) player.look(x, y, event.pointerType === 'touch' ? 0.004 : 0.005);
 });
 canvas.addEventListener('pointerup', (event) => {
   if (!drag || drag.id !== event.pointerId) return;
@@ -309,14 +398,10 @@ canvas.addEventListener('pointerup', (event) => {
     if (photo) openPhoto(photo.id);
   }
 });
-canvas.addEventListener('pointercancel', () => { drag = undefined; });
-for (const button of tour.querySelectorAll('[data-move]')) {
-  button.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    player.move(button.dataset.move, true);
+for (const eventName of ['pointercancel', 'lostpointercapture']) {
+  canvas.addEventListener(eventName, (event) => {
+    if (drag?.id === event.pointerId) drag = undefined;
   });
-  button.addEventListener('lostpointercapture', () => player.move(button.dataset.move, false));
 }
 
 if (renderer) {
@@ -335,7 +420,7 @@ if (renderer) {
 
 initDB().then(() => initOverlay({
   onChange: updateExhibition,
-  onStart: startTour,
+  onStart: (nextMode) => startTour(mobile.matches ? (nextMode === 'guided' ? 'roam' : 'guided') : nextMode),
   onPhoto: openPhoto,
   canVisit: Boolean(renderer),
 })).catch(() => {
