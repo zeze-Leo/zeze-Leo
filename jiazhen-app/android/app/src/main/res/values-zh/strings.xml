@@ -1,5 +1,5 @@
 <!-- Modified for JiaZhen: update Android application and widget names. -->
-﻿<resources>
+<resources>
     <string name="app_name">家珍</string>
     <string name="widget_total_name">家珍｜资产总览</string>
     <string name="widget_wish_name">家珍｜心愿清单</string>
