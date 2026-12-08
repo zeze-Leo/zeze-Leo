@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart' as lge;
 import 'package:valora_assets/main.dart';
 
 void main() {
@@ -83,6 +84,34 @@ void main() {
 
     expect(store.assets, hasLength(1));
     expect(store.wishes, isEmpty);
+  });
+
+  testWidgets('keyboard preserves the editor and avoids scene capture',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 850);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+
+    final store = _testStore();
+    store.settings = store.settings.copyWith(glassEffectMode: GlassEffectMode.liquid);
+    await tester.pumpWidget(
+        _harness(store, const ComposePage(initialTab: ComposeTab.asset)));
+    await tester.pumpAndSettle();
+    final name = find.byType(EditableText).first;
+    await tester.enterText(name, 'Camera');
+    final state = tester.state<EditableTextState>(name);
+
+    for (final inset in [50.0, 140.0, 310.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.state<EditableTextState>(name), same(state));
+      expect(state.widget.focusNode.hasFocus, isTrue);
+      expect(state.widget.controller.text, 'Camera');
+      expect(find.byType(lge.LiquidGlassView), findsNothing);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('wish editor double save creates one wish', (tester) async {
