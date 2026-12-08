@@ -1,0 +1,29 @@
+# Modified for JiaZhen: update the project description.
+name: valora_assets
+version: 0.80.3+83
+publish_to: 'none'
+description: JiaZhen, a Flutter Android app for personal asset lifecycle management.
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: 0.20.2
+  crypto: ^3.0.8
+  liquid_glass_easy: 5.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  fake_async: ^1.3.3
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/images/app_icon.png
