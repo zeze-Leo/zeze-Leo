@@ -9,10 +9,20 @@ jobs:
   profile:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [baseline, optimized]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          path: harness
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: source
+          ref: ${{ matrix.version == 'baseline' && '1925d5066b59f4a7373df4dbcc72eb7eb1a41a99' || github.sha }}
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
         with:
           distribution: temurin
@@ -23,9 +33,9 @@ jobs:
           channel: stable
           cache: true
       - name: Build Android profiler
-        working-directory: jiazhen-app
+        working-directory: source/jiazhen-app
         run: |
-          cp ../.github/scripts/jiazhen-frame-probe.dart lib/jiazhen_frame_probe.dart
+          cp ../../harness/.github/scripts/jiazhen-frame-probe.dart lib/jiazhen_frame_probe.dart
           flutter pub get
           flutter build apk --profile --no-pub --split-per-abi --target-platform android-x64 --target lib/jiazhen_frame_probe.dart
       - name: Enable KVM for Android
@@ -43,4 +53,4 @@ jobs:
           disable-animations: false
           enable-hw-keyboard: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: cd jiazhen-app && python3 ../.github/scripts/jiazhen-frame-probe.py
+          script: cd source/jiazhen-app && python3 ../../harness/.github/scripts/jiazhen-frame-probe.py
