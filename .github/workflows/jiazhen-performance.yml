@@ -1,0 +1,46 @@
+name: JiaZhen Android performance
+on:
+  push:
+    branches:
+      - codex/jiazhen-performance
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e
+        with:
+          flutter-version: "3.44.8"
+          channel: stable
+          cache: true
+      - name: Build Android profiler
+        working-directory: jiazhen-app
+        run: |
+          cp ../.github/scripts/jiazhen-frame-probe.dart lib/jiazhen_frame_probe.dart
+          flutter pub get
+          flutter build apk --profile --no-pub --split-per-abi --target-platform android-x64 --target lib/jiazhen_frame_probe.dart
+      - name: Enable KVM for Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run keyboard and tab scenarios on Android
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          enable-hw-keyboard: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: cd jiazhen-app && python3 ../.github/scripts/jiazhen-frame-probe.py
