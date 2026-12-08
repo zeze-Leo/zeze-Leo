@@ -19,6 +19,13 @@ def node(label, *, field=False, bottom=False):
     for attempt in range(5):
         xml = tree()
         for item in xml.iter("node"):
+            name = item.get("text", "")
+            if item.get("resource-id") == "android:id/aerr_close" and any(
+                "Launcher" in n.get("text", "") for n in xml.iter("node")
+            ):
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", item.get("bounds")))
+                tap(((x1 + x2) // 2, (y1 + y2) // 2))
+                break
             attrs = item.attrib
             labels = (attrs.get("text", ""), attrs.get("content-desc", ""))
             matches = (attrs.get("class") == "android.widget.EditText" and
@@ -31,6 +38,7 @@ def node(label, *, field=False, bottom=False):
                     return ((x1 + x2) // 2, (y1 + y2) // 2)
         time.sleep(.4)
     print(ET.tostring(xml, encoding="unicode"), flush=True)
+    print(adb("logcat", "-d", "-t", "100", "-s", "flutter:W", "AndroidRuntime:E"), flush=True)
     raise RuntimeError(f"UI node not found: {label}")
 
 
@@ -60,12 +68,17 @@ def summarize(records):
 
 
 app = "com.zezeleo.jiazhen"
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 adb("shell", "wm", "size", "720x1600")
 adb("shell", "wm", "density", "320")
 adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 adb("install", "-r", "build/app/outputs/flutter-apk/app-x86_64-profile.apk")
 adb("logcat", "-c")
-adb("shell", "am", "start", "-W", "-n", f"{app}/com.valora.assets.MainActivity")
+launch = adb("shell", "am", "start", "-W", "-n", f"{app}/com.valora.assets.MainActivity")
+print(launch, flush=True)
+if "Status: ok" not in launch or "Error" in launch:
+    raise RuntimeError("The instrumented Android app failed to start")
+time.sleep(3)
 windows = {"tabs": [], "keyboard": []}
 home = node("Assets", bottom=True)
 wishes = node("Wishes", bottom=True)
