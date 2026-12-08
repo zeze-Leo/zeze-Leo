@@ -1,5 +1,7 @@
 part of '../main.dart';
 
+// Modified for JiaZhen: reduce rendering work during editing and navigation.
+
 class AssetEditorPage extends StatefulWidget {
   final Asset? initial;
   final bool sharedFromDetail;
@@ -32,7 +34,6 @@ class _AssetEditorPageState extends State<AssetEditorPage> {
   late bool includeInTotal;
   late bool includeInDailyCost;
   final List<AddonItem> addons = [];
-  bool _savePressed = false;
   bool _saving = false;
 
   @override
@@ -114,48 +115,11 @@ class _AssetEditorPageState extends State<AssetEditorPage> {
     super.dispose();
   }
 
-  Widget _buildAssetEditorSaveGlass(
-      Widget saveContent, MediaQueryData media, double saveWidth, bool dark) {
-    final spring = _savePressed ? 1.0 : 0.0;
-    final w = saveWidth * (1.0 + .038 * spring);
-    final h = 58.0 * (1.0 + .038 * spring);
-    return ValoraPositionedGlass(
-      width: w,
-      height: h,
-      position: lge.LiquidGlassAlignPosition(
-        alignment: Alignment.bottomCenter,
-        margin:
-            EdgeInsets.only(bottom: 16 + media.padding.bottom - (h - 58.0) / 2),
-      ),
-      style: lge.LiquidGlassStyle(
-        shape: const lge.LiquidGlassShape.roundedRectangle(cornerRadius: 999),
-        specular: lge.LiquidGlassLight.specular(
-            thickness: (1.65 + .30 * spring) * 5.4,
-            intensity: 1.55 + .34 * spring,
-            angle: 132,
-            sharpness: 0),
-        glow: lge.LiquidGlassLight.glow(
-            thickness: (1.65 + .30 * spring) * 29.4,
-            intensity: 1.08 + .22 * spring,
-            angle: 222),
-        blur: liquidGlassBlurSigma(context),
-        refractionIndex: 1.0 + (.096 + .026 * spring) * .22,
-        refractionWidth: 32 + 7 * spring,
-        magnification: 1.044 + .030 * spring,
-        dispersion: (.00052 + .00014 * spring) * 660,
-        saturation: 1.055,
-        color: liquidGlassTint(context),
-      ),
-      child: saveContent,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final editing = widget.initial != null;
     final store = context.store;
-    final media = MediaQuery.of(context);
-    final dark = context.isDark;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final priceless = valueMode == AssetValueMode.priceless;
     final statusOptions = (priceless
             ? const [AssetStatus.serving, AssetStatus.retired]
@@ -479,7 +443,6 @@ class _AssetEditorPageState extends State<AssetEditorPage> {
       ]),
     );
 
-    final useLiquidGlass = valoraUseSceneLiquidGlass(context);
     final saveContent = ValoraGlassSaveContent(
       label: editing ? tr('editor.saveChanges') : tr('editor.addToAssets'),
       icon: Icons.check_rounded,
@@ -487,43 +450,25 @@ class _AssetEditorPageState extends State<AssetEditorPage> {
         mediumHaptic();
         saveAsset();
       },
-      onPressChanged: (v) => setState(() => _savePressed = v),
     );
-    final saveWidth = media.size.width - 32;
-    if (!useLiquidGlass) {
-      return GradientScaffold(
-        child: Stack(children: [
-          pageBody,
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16 + media.padding.bottom,
-            height: 58,
-            child: ValoraLiquidGlassSurface(
-              height: 58,
-              radius: 999,
-              tintOpacity: .16,
-              blurSigma: .52,
-              child: saveContent,
-            ),
-          ),
-        ]),
-      );
-    }
-
     return GradientScaffold(
-      child: lge.LiquidGlassView(
-        realTimeCapture: valoraLiquidGlassRealtimeCapture(context),
-        useSync: valoraLiquidGlassUseSync(context),
-        refreshRate: valoraLiquidGlassRefreshRate(context),
-        pixelRatio: liquidGlassCapturePixelRatio(context,
-            duringInteraction: _savePressed),
-        backgroundWidget:
-            ValoraGlassSceneBackground(child: RepaintBoundary(child: pageBody)),
-        child: Stack(children: [
-          _buildAssetEditorSaveGlass(saveContent, media, saveWidth, dark),
-        ]),
-      ),
+      child: Stack(children: [
+        pageBody,
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: 16 + bottomPadding,
+          height: 58,
+          child: ValoraLiquidGlassSurface(
+            height: 58,
+            radius: 999,
+            tintOpacity: .16,
+            blurSigma: .52,
+            lite: true,
+            child: saveContent,
+          ),
+        ),
+      ]),
     );
   }
 

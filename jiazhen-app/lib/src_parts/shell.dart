@@ -1,5 +1,7 @@
 part of '../main.dart';
 
+// Modified for JiaZhen: reduce rendering work during editing and navigation.
+
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
 
@@ -259,17 +261,24 @@ class _ShellPageState extends State<ShellPage> with TickerProviderStateMixin {
     final next = v.clamp(0, 3).toInt();
     if (next == index) {
       lightHaptic();
-      if (next == 2 || next == 3) _prewarmAnalyticsSnapshot();
       return;
     }
-    if (next == 2 || next == 3) _prewarmAnalyticsSnapshot();
+    final previous = _pageController.hasClients
+        ? (_pageController.page?.round() ?? index)
+        : index;
+    final duration = valoraMotionDuration(
+      context,
+      const Duration(milliseconds: 220),
+      reduced: const Duration(milliseconds: 140),
+    );
     tapHaptic();
     setState(() => index = next);
-    _pageController.animateToPage(
-      next,
-      duration: const Duration(milliseconds: 430),
-      curve: Curves.easeOutCubic,
-    );
+    if (duration == Duration.zero || (next - previous).abs() > 1) {
+      _pageController.jumpToPage(next);
+      return;
+    }
+    _pageController.animateToPage(next, duration: duration,
+        curve: Curves.easeOutCubic);
   }
 
   List<_TutorialStepData> _shellOnboardingSteps(AppStore store) {
@@ -476,9 +485,8 @@ class _ShellPageState extends State<ShellPage> with TickerProviderStateMixin {
       AnalyticsHomePage(),
       SettingsHomePage()
     ];
-    final media = MediaQuery.of(context);
-    final safe = media.padding;
-    final screen = media.size;
+    final safe = MediaQuery.paddingOf(context);
+    final screen = MediaQuery.sizeOf(context);
     final dockWidth =
         math.min(screen.width - 124, 404.0).clamp(192.0, 404.0).toDouble();
     final dockHeight = 76.0;
@@ -510,7 +518,6 @@ class _ShellPageState extends State<ShellPage> with TickerProviderStateMixin {
             allowImplicitScrolling: false,
             physics: const BouncingScrollPhysics(),
             onPageChanged: (v) {
-              if (v == 2 || v == 3) _prewarmAnalyticsSnapshot();
               if (v != index) {
                 lightHaptic();
                 setState(() => index = v);
@@ -540,23 +547,21 @@ class _ShellPageState extends State<ShellPage> with TickerProviderStateMixin {
 
     Widget shellLayer;
     if (useLiquidGlass) {
-      shellLayer = lge.LiquidGlassView(
-        realTimeCapture: valoraLiquidGlassRealtimeCapture(context),
-        useSync: valoraLiquidGlassUseSync(context),
-        refreshRate: valoraLiquidGlassRefreshRate(context),
-        pixelRatio: liquidGlassCapturePixelRatio(context),
-        backgroundWidget: ValoraGlassSceneBackground(
-            child: RepaintBoundary(child: shellBackground)),
-        child: ValoraGlassNavigation(
-          index: index,
-          onChanged: _goToTab,
-          onAdd: () => openCompose(
-              context, index == 1 ? ComposeTab.wish : ComposeTab.asset),
-          dockWidth: dockWidth,
-          dockHeight: dockHeight,
-          addSize: addSize,
-          safeBottom: safe.bottom,
-        ),
+      shellLayer = Stack(
+        fit: StackFit.expand,
+        children: [
+          shellBackground,
+          ValoraGlassNavigation(
+            index: index,
+            onChanged: _goToTab,
+            onAdd: () => openCompose(
+                context, index == 1 ? ComposeTab.wish : ComposeTab.asset),
+            dockWidth: dockWidth,
+            dockHeight: dockHeight,
+            addSize: addSize,
+            safeBottom: safe.bottom,
+          ),
+        ],
       );
     } else {
       shellLayer = Stack(children: [
@@ -759,7 +764,7 @@ class _ShellOnboardingOverlay extends StatelessWidget {
   }
 }
 
-/// Library-backed navigation and action, layered over a LiquidGlassView.
+/// Bottom navigation and action use bounded glass without a scene capture.
 class ValoraGlassNavigation extends StatefulWidget {
   const ValoraGlassNavigation(
       {super.key,
@@ -795,8 +800,7 @@ class _ValoraGlassNavigationState extends State<ValoraGlassNavigation> {
   Widget build(BuildContext context) {
     final dark = context.isDark;
     final fullMotion = valoraMotionTier(context) == ValoraMotionTier.full;
-    // On a live shader backend the library places its morphing bar itself.
-    // In its capture fallback (and in reduced motion), place the plain bar.
+    // Full motion lets the library position the animated selection capsule.
     final morph = fullMotion && ui.ImageFilter.isShaderFilterSupported;
     final labels = [
       tr('dock.assets'),
@@ -819,7 +823,7 @@ class _ValoraGlassNavigationState extends State<ValoraGlassNavigation> {
       width: widget.dockWidth,
       height: widget.dockHeight,
       alignment: Alignment.bottomLeft,
-      margin: const EdgeInsets.only(left: 24, bottom: 14),
+      margin: EdgeInsets.only(left: 24, bottom: widget.safeBottom + 14),
       itemPadding: 6,
       itemStyle: lge.LiquidGlassTabItemStyle(
         selectedColor: dark ? Colors.white : kText,
@@ -829,6 +833,7 @@ class _ValoraGlassNavigationState extends State<ValoraGlassNavigation> {
         underGlassIconSize: 27,
       ),
       style: lge.LiquidGlassStyle(
+        liteGlass: true,
         shape: const lge.LiquidGlassShape.continuousRoundedRectangle(
             cornerRadius: 999),
         color: tint,
@@ -850,6 +855,7 @@ class _ValoraGlassNavigationState extends State<ValoraGlassNavigation> {
         confineToBar: true,
         color: dark ? const Color(0x44FFFFFF) : const Color(0x77FFFFFF),
         glassStyle: lge.LiquidGlassStyle(
+          liteGlass: true,
           shape: const lge.LiquidGlassShape.continuousRoundedRectangle(
               cornerRadius: 999),
           color: dark ? const Color(0x1FFFFFFF) : const Color(0x30FFFFFF),
@@ -932,6 +938,7 @@ class _ValoraGlassNavigationState extends State<ValoraGlassNavigation> {
                     ? const lge.LiquidGlassTouch.flexing(lge.LiquidGlassFlex())
                     : null,
                 style: lge.LiquidGlassStyle(
+                  liteGlass: true,
                   color: tint,
                   blur: liquidGlassBlurSigma(context),
                   refractionIndex: 1.025,

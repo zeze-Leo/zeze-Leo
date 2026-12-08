@@ -1,5 +1,7 @@
 part of '../main.dart';
 
+// Modified for JiaZhen: reduce rendering work during editing and navigation.
+
 enum ValoraRouteStyle {
   auto,
   detail,
@@ -892,10 +894,9 @@ ValoraMotionTier resolveValoraMotionTier(
 }
 
 ValoraMotionTier valoraMotionTier(BuildContext context) {
-  final media = MediaQuery.maybeOf(context);
   return resolveValoraMotionTier(
     context.store.settings.motionMode,
-    systemDisableAnimations: media?.disableAnimations ?? false,
+    systemDisableAnimations: MediaQuery.maybeDisableAnimationsOf(context) ?? false,
   );
 }
 
@@ -987,6 +988,7 @@ class ValoraLiquidGlassSurface extends StatelessWidget {
   final double tintOpacity;
   final bool realtime;
   final bool circular;
+  final bool lite;
 
   const ValoraLiquidGlassSurface({
     super.key,
@@ -1003,6 +1005,7 @@ class ValoraLiquidGlassSurface extends StatelessWidget {
     this.tintOpacity = .18,
     this.realtime = true,
     this.circular = false,
+    this.lite = false,
   });
 
   @override
@@ -1029,7 +1032,7 @@ class ValoraLiquidGlassSurface extends StatelessWidget {
                 magnification: magnification,
                 // Small controls inside scrolling content use the library's
                 // lightweight surface to avoid a shader for every row.
-                lite: Scrollable.maybeOf(context) != null,
+                lite: lite || Scrollable.maybeOf(context) != null,
                 child: content,
               )
             : _StaticValoraGlassSurface(

@@ -1,5 +1,7 @@
 part of '../main.dart';
 
+// Modified for JiaZhen: reduce rendering work during editing and navigation.
+
 class ComposePage extends StatefulWidget {
   final ComposeTab initialTab;
   final String? initialName;
@@ -34,8 +36,6 @@ class _ComposePageState extends State<ComposePage> {
   bool retired = false;
   bool sold = false;
   bool reminder = false;
-  bool _savePressed = false;
-  bool _cancelPressed = false;
   bool _saving = false;
   final List<AddonItem> addons = [];
 
@@ -80,84 +80,12 @@ class _ComposePageState extends State<ComposePage> {
     super.dispose();
   }
 
-  Widget _buildComposeCancelGlass(
-      Widget cancelContent, EdgeInsets safe, bool dark) {
-    final spring = _cancelPressed ? 1.0 : 0.0;
-    final w = 92.0 * (1.0 + .045 * spring);
-    final h = 44.0 * (1.0 + .045 * spring);
-    return ValoraPositionedGlass(
-      width: w,
-      height: h,
-      position: lge.LiquidGlassAlignPosition(
-        alignment: Alignment.topLeft,
-        margin: EdgeInsets.only(
-            left: 12 - (w - 92.0) / 2, top: safe.top + 10 - (h - 44.0) / 2),
-      ),
-      style: lge.LiquidGlassStyle(
-        shape: const lge.LiquidGlassShape.roundedRectangle(cornerRadius: 999),
-        specular: lge.LiquidGlassLight.specular(
-            thickness: (1.35 + .24 * spring) * 5.4,
-            intensity: 1.35 + .28 * spring,
-            angle: 132,
-            sharpness: 0),
-        glow: lge.LiquidGlassLight.glow(
-            thickness: (1.35 + .24 * spring) * 29.4,
-            intensity: 1.06 + .18 * spring,
-            angle: 222),
-        blur: liquidGlassBlurSigma(context),
-        refractionIndex: 1.0 + (.086 + .022 * spring) * .22,
-        refractionWidth: 30 + 6 * spring,
-        magnification: 1.038 + .024 * spring,
-        dispersion: (.00048 + .00012 * spring) * 660,
-        saturation: 1.055,
-        color: liquidGlassTint(context),
-      ),
-      child: cancelContent,
-    );
-  }
-
-  Widget _buildComposeSaveGlass(
-      Widget saveContent, EdgeInsets safe, bool dark, double saveWidth) {
-    final spring = _savePressed ? 1.0 : 0.0;
-    final w = saveWidth * (1.0 + .038 * spring);
-    final h = 58.0 * (1.0 + .038 * spring);
-    return ValoraPositionedGlass(
-      width: w,
-      height: h,
-      position: lge.LiquidGlassAlignPosition(
-        alignment: Alignment.bottomCenter,
-        margin: EdgeInsets.only(bottom: 18 + safe.bottom - (h - 58.0) / 2),
-      ),
-      style: lge.LiquidGlassStyle(
-        shape: const lge.LiquidGlassShape.roundedRectangle(cornerRadius: 999),
-        specular: lge.LiquidGlassLight.specular(
-            thickness: (1.65 + .30 * spring) * 5.4,
-            intensity: 1.55 + .34 * spring,
-            angle: 132,
-            sharpness: 0),
-        glow: lge.LiquidGlassLight.glow(
-            thickness: (1.65 + .30 * spring) * 29.4,
-            intensity: 1.08 + .22 * spring,
-            angle: 222),
-        blur: liquidGlassBlurSigma(context),
-        refractionIndex: 1.0 + (.096 + .026 * spring) * .22,
-        refractionWidth: 32 + 7 * spring,
-        magnification: 1.044 + .030 * spring,
-        dispersion: (.00052 + .00014 * spring) * 660,
-        saturation: 1.055,
-        color: liquidGlassTint(context),
-      ),
-      child: saveContent,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final assetMode = tab == ComposeTab.asset;
     final priceless = assetMode && valueMode == AssetValueMode.priceless;
-    final media = MediaQuery.of(context);
-    final safe = media.padding;
-    final dark = context.isDark;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final safe = MediaQuery.paddingOf(context);
 
     final pageBody = SafeArea(
       bottom: false,
@@ -548,7 +476,6 @@ class _ComposePageState extends State<ComposePage> {
       ),
     );
 
-    final useLiquidGlass = valoraUseSceneLiquidGlass(context);
     final cancelContent = ValoraGlassSaveContent(
       label: tr('common.cancel'),
       icon: Icons.close_rounded,
@@ -556,7 +483,6 @@ class _ComposePageState extends State<ComposePage> {
         lightHaptic();
         Navigator.pop(context);
       },
-      onPressChanged: (v) => setState(() => _cancelPressed = v),
     );
     final saveContent = TutorialTargetAnchor(
       id: 'compose.save',
@@ -567,60 +493,42 @@ class _ComposePageState extends State<ComposePage> {
           mediumHaptic();
           await save();
         },
-        onPressChanged: (v) => setState(() => _savePressed = v),
       ),
     );
     final saveWidth =
-        math.min(media.size.width - 144, 230.0).clamp(184.0, 230.0).toDouble();
-
-    if (!useLiquidGlass) {
-      return GradientScaffold(
-        child: Stack(children: [
-          pageBody,
-          Positioned(
-            left: 12,
-            top: safe.top + 10,
-            width: 92,
-            height: 44,
-            child: ValoraLiquidGlassSurface(
-              height: 44,
-              radius: 999,
-              tintOpacity: .16,
-              blurSigma: .52,
-              child: cancelContent,
-            ),
-          ),
-          Positioned(
-            left: (media.size.width - saveWidth) / 2,
-            bottom: 18 + safe.bottom,
-            width: saveWidth,
-            height: 58,
-            child: ValoraLiquidGlassSurface(
-              height: 58,
-              radius: 999,
-              tintOpacity: .16,
-              blurSigma: .52,
-              child: saveContent,
-            ),
-          ),
-        ]),
-      );
-    }
-
+        math.min(screenWidth - 144, 230.0).clamp(184.0, 230.0).toDouble();
     return GradientScaffold(
-      child: lge.LiquidGlassView(
-        realTimeCapture: valoraLiquidGlassRealtimeCapture(context),
-        useSync: valoraLiquidGlassUseSync(context),
-        refreshRate: valoraLiquidGlassRefreshRate(context),
-        pixelRatio: liquidGlassCapturePixelRatio(context,
-            duringInteraction: _savePressed),
-        backgroundWidget:
-            ValoraGlassSceneBackground(child: RepaintBoundary(child: pageBody)),
-        child: Stack(children: [
-          _buildComposeCancelGlass(cancelContent, safe, dark),
-          _buildComposeSaveGlass(saveContent, safe, dark, saveWidth),
-        ]),
-      ),
+      child: Stack(children: [
+        pageBody,
+        Positioned(
+          left: 12,
+          top: safe.top + 10,
+          width: 92,
+          height: 44,
+          child: ValoraLiquidGlassSurface(
+            height: 44,
+            radius: 999,
+            tintOpacity: .16,
+            blurSigma: .52,
+            lite: true,
+            child: cancelContent,
+          ),
+        ),
+        Positioned(
+          left: (screenWidth - saveWidth) / 2,
+          bottom: 18 + safe.bottom,
+          width: saveWidth,
+          height: 58,
+          child: ValoraLiquidGlassSurface(
+            height: 58,
+            radius: 999,
+            tintOpacity: .16,
+            blurSigma: .52,
+            lite: true,
+            child: saveContent,
+          ),
+        ),
+      ]),
     );
   }
 
@@ -1483,7 +1391,6 @@ class _WishEditorPageState extends State<WishEditorPage> {
   late String? categoryId;
   late bool archived;
   final List<AddonItem> addons = [];
-  bool _wishSavePressed = false;
   bool _saving = false;
 
   @override
@@ -1518,47 +1425,10 @@ class _WishEditorPageState extends State<WishEditorPage> {
     super.dispose();
   }
 
-  Widget _buildWishSaveGlass(
-      Widget saveContent, MediaQueryData media, double saveWidth, bool dark) {
-    final spring = _wishSavePressed ? 1.0 : 0.0;
-    final w = saveWidth * (1.0 + .038 * spring);
-    final h = 58.0 * (1.0 + .038 * spring);
-    return ValoraPositionedGlass(
-      width: w,
-      height: h,
-      position: lge.LiquidGlassAlignPosition(
-        alignment: Alignment.bottomCenter,
-        margin:
-            EdgeInsets.only(bottom: 16 + media.padding.bottom - (h - 58.0) / 2),
-      ),
-      style: lge.LiquidGlassStyle(
-        shape: const lge.LiquidGlassShape.roundedRectangle(cornerRadius: 999),
-        specular: lge.LiquidGlassLight.specular(
-            thickness: (1.65 + .30 * spring) * 5.4,
-            intensity: 1.55 + .34 * spring,
-            angle: 132,
-            sharpness: 0),
-        glow: lge.LiquidGlassLight.glow(
-            thickness: (1.65 + .30 * spring) * 29.4,
-            intensity: 1.08 + .22 * spring,
-            angle: 222),
-        blur: liquidGlassBlurSigma(context),
-        refractionIndex: 1.0 + (.096 + .026 * spring) * .22,
-        refractionWidth: 32 + 7 * spring,
-        magnification: 1.044 + .030 * spring,
-        dispersion: (.00052 + .00014 * spring) * 660,
-        saturation: 1.055,
-        color: liquidGlassTint(context),
-      ),
-      child: saveContent,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final store = context.store;
-    final media = MediaQuery.of(context);
-    final dark = context.isDark;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final pageBody = SafeArea(
         bottom: false,
         child: Stack(children: [
@@ -1697,7 +1567,6 @@ class _WishEditorPageState extends State<WishEditorPage> {
           GlobalBackButton(onTap: () => Navigator.pop(context)),
         ]));
 
-    final useLiquidGlass = valoraUseSceneLiquidGlass(context);
     final saveContent = ValoraGlassSaveContent(
       label: tr('wish.save'),
       icon: Icons.check_rounded,
@@ -1705,43 +1574,25 @@ class _WishEditorPageState extends State<WishEditorPage> {
         mediumHaptic();
         await saveWish();
       },
-      onPressChanged: (v) => setState(() => _wishSavePressed = v),
     );
-    final saveWidth = media.size.width - 32;
-    if (!useLiquidGlass) {
-      return GradientScaffold(
-        child: Stack(children: [
-          pageBody,
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16 + media.padding.bottom,
-            height: 58,
-            child: ValoraLiquidGlassSurface(
-              height: 58,
-              radius: 999,
-              tintOpacity: .16,
-              blurSigma: .52,
-              child: saveContent,
-            ),
-          ),
-        ]),
-      );
-    }
-
     return GradientScaffold(
-      child: lge.LiquidGlassView(
-        realTimeCapture: valoraLiquidGlassRealtimeCapture(context),
-        useSync: valoraLiquidGlassUseSync(context),
-        refreshRate: valoraLiquidGlassRefreshRate(context),
-        pixelRatio: liquidGlassCapturePixelRatio(context,
-            duringInteraction: _wishSavePressed),
-        backgroundWidget:
-            ValoraGlassSceneBackground(child: RepaintBoundary(child: pageBody)),
-        child: Stack(children: [
-          _buildWishSaveGlass(saveContent, media, saveWidth, dark),
-        ]),
-      ),
+      child: Stack(children: [
+        pageBody,
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: 16 + bottomPadding,
+          height: 58,
+          child: ValoraLiquidGlassSurface(
+            height: 58,
+            radius: 999,
+            tintOpacity: .16,
+            blurSigma: .52,
+            lite: true,
+            child: saveContent,
+          ),
+        ),
+      ]),
     );
   }
 
